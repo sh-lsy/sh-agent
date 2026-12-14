@@ -4,12 +4,27 @@ import type { ServerResponse } from 'node:http';
 import { runFirstAgent } from '../../../learning/01-fundamentals/src/first-agent.js';
 import { runSimulation } from '../../../learning/01-fundamentals/src/simulation.js';
 import { resolveModel, DEFAULT_BASE_URL } from '../../../learning/01-fundamentals/src/llm-client.js';
-import type { MetaEvent, PlaygroundEvent } from '../../../learning/01-fundamentals/src/events.js';
+import type { MetaEvent } from '../../../learning/01-fundamentals/src/events.js';
+import { runReActAgent } from '../../../learning/02-paradigms/src/react-agent.js';
+import { runPlanAndSolve } from '../../../learning/02-paradigms/src/plan-and-solve.js';
+import { runReflection } from '../../../learning/02-paradigms/src/reflection-agent.js';
+import {
+  runParadigmSimulation,
+  PARADIGM_DEFAULT_PROMPTS,
+  type ParadigmMode,
+} from '../../../learning/02-paradigms/src/simulation.js';
+import type { ParadigmEvent } from '../../../learning/02-paradigms/src/types.js';
+
+export type PlaygroundParadigm = 'first' | ParadigmMode;
 
 export interface PlaygroundRunRequest {
   prompt?: string;
   mock?: boolean;
+  /** 不传默认为第一章 first-agent，保持向下兼容 */
+  paradigm?: PlaygroundParadigm;
 }
+
+type StreamEvent = ParadigmEvent | MetaEvent;
 
 const DEFAULT_PROMPT = '你好，请帮我查询一下今天成都的天气，然后根据天气推荐一个合适的旅游景点。';
 
@@ -46,7 +61,12 @@ export async function handlePlaygroundRun(
   res: ServerResponse
 ): Promise<void> {
   const status = getRuntimeStatus();
-  const prompt = (payload.prompt || DEFAULT_PROMPT).slice(0, 2000);
+  const paradigm: PlaygroundParadigm =
+    payload.paradigm === 'react' || payload.paradigm === 'plan' || payload.paradigm === 'reflection'
+      ? payload.paradigm
+      : 'first';
+  const fallbackPrompt = paradigm === 'first' ? DEFAULT_PROMPT : PARADIGM_DEFAULT_PROMPTS[paradigm];
+  const prompt = (payload.prompt || fallbackPrompt).slice(0, 2000);
   const useMock = payload.mock === true || !status.hasApiKey;
 
   const controller = new AbortController();
@@ -62,7 +82,7 @@ export async function handlePlaygroundRun(
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
 
-  const send = (event: PlaygroundEvent) => {
+  const send = (event: StreamEvent) => {
     if (closed) return;
     res.write(`data: ${JSON.stringify(event)}\n\n`);
   };
@@ -76,8 +96,27 @@ export async function handlePlaygroundRun(
   };
   send(meta);
 
+  const reasoningOrFallback = process.env.MODEL_REASONING ? resolveModel('reasoning') : resolveModel('fast');
+
   try {
-    const stream = useMock ? runSimulation(prompt) : runFirstAgent(prompt, { signal: controller.signal });
+    let stream: AsyncGenerator<ParadigmEvent>;
+    if (paradigm === 'first') {
+      stream = useMock ? runSimulation(prompt) : runFirstAgent(prompt, { signal: controller.signal });
+    } else if (useMock) {
+      stream = runParadigmSimulation(paradigm, prompt);
+    } else if (paradigm === 'react') {
+      stream = runReActAgent(prompt, { signal: controller.signal });
+    } else if (paradigm === 'plan') {
+      stream = runPlanAndSolve(prompt, {
+        plannerModel: reasoningOrFallback,
+        signal: controller.signal,
+      });
+    } else {
+      stream = runReflection(prompt, {
+        criticModel: reasoningOrFallback,
+        signal: controller.signal,
+      });
+    }
 
     for await (const event of stream) {
       if (closed) break;

@@ -61,11 +61,15 @@ export default defineConfig({
         configureServer(server) {
           // 本地 Agent 运行时：让 VitePress 的 5173 端口兼任轻量 Node 服务，
           // 学这一章不必额外启动 Express / Nest。
+          // 通过 server.ssrLoadModule 加载，既支持 vite.resolve.alias（@fundamentals/* 等），
+          // 又避免 vitepress build 阶段把服务端模块内联进 config.mts。
+          const playgroundServicePath = resolve(here, 'server/playground-service.ts');
+
           server.middlewares.use('/api/agent/status', async (_req, res) => {
             res.setHeader('Content-Type', 'application/json; charset=utf-8');
             res.setHeader('Cache-Control', 'no-store');
             try {
-              const { getRuntimeStatus } = await import('./server/playground-service.js');
+              const { getRuntimeStatus } = await server.ssrLoadModule(playgroundServicePath);
               res.end(JSON.stringify({ status: 'online', ...getRuntimeStatus() }));
             } catch (err: unknown) {
               const msg = err instanceof Error ? err.message : String(err);
@@ -94,7 +98,7 @@ export default defineConfig({
               }
 
               try {
-                const { handlePlaygroundRun } = await import('./server/playground-service.js');
+                const { handlePlaygroundRun } = await server.ssrLoadModule(playgroundServicePath);
                 await handlePlaygroundRun(payload, res);
               } catch (err: unknown) {
                 const msg = err instanceof Error ? err.message : String(err);
@@ -153,8 +157,16 @@ export default defineConfig({
       },
       {
         text: '第二部分：经典智能体范式 (TS 实现)',
-        collapsed: true,
-        items: [{ text: '02. ReAct / 规划 / 反思范式', link: '/02-paradigms' }],
+        collapsed: false,
+        items: [
+          { text: '本章导读与学习地图', link: '/02-paradigms' },
+          { text: '2.1 范式总览与统一基座', link: '/02-paradigms/2.1-paradigm-foundations' },
+          { text: '2.2 ReAct：想与做交替', link: '/02-paradigms/2.2-react' },
+          { text: '2.3 Plan-and-Solve：先规划后执行', link: '/02-paradigms/2.3-plan-and-solve' },
+          { text: '2.4 Reflection：生成-评审-修正', link: '/02-paradigms/2.4-reflection' },
+          { text: '2.5 范式选型与低代码对照', link: '/02-paradigms/2.5-selection-and-lowcode' },
+          { text: '2.6 小结与自测', link: '/02-paradigms/2.6-summary' },
+        ],
       },
       {
         text: '第三部分：构建 Agent 框架',

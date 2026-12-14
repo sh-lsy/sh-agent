@@ -36,6 +36,12 @@ import ContextBudget from './components/ContextBudget.vue';
 import EnvironmentMap from './components/EnvironmentMap.vue';
 import EventFlow from './components/EventFlow.vue';
 import SidebarToggle from './components/SidebarToggle.vue';
+import ParadigmSpectrum from './components/ParadigmSpectrum.vue';
+import ReActFlowDiagram from './components/ReActFlowDiagram.vue';
+import PlanSolveDiagram from './components/PlanSolveDiagram.vue';
+import ReflectionLoopDiagram from './components/ReflectionLoopDiagram.vue';
+import ParadigmSelector from './components/ParadigmSelector.vue';
+import ParadigmLab from './components/ParadigmLab.vue';
 
 export default {
   extends: DefaultTheme,
@@ -56,5 +62,11 @@ export default {
     app.component('ContextBudget', ContextBudget);
     app.component('EnvironmentMap', EnvironmentMap);
     app.component('EventFlow', EventFlow);
+    app.component('ParadigmSpectrum', ParadigmSpectrum);
+    app.component('ReActFlowDiagram', ReActFlowDiagram);
+    app.component('PlanSolveDiagram', PlanSolveDiagram);
+    app.component('ReflectionLoopDiagram', ReflectionLoopDiagram);
+    app.component('ParadigmSelector', ParadigmSelector);
+    app.component('ParadigmLab', ParadigmLab);
   },
 };

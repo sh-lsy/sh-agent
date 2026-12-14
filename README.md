@@ -144,11 +144,15 @@ Copy-Item .env.example .env # Windows PowerShell
   * [x] 1.7 小结与 12 道自测 ([笔记](docs/01-fundamentals/1.7-summary.md))
   * [x] 文档站体验：侧栏整体折叠、大屏宽版心、实验台动画与中止安全打磨 ([主题](docs/.vitepress/theme/index.ts))
   * [ ] 提示词工程（Prompt Engineering）与结构化输出（下一步）
-* [ ] **第二部分：智能体经典范式构建**
+* [x] **第二部分：智能体经典范式构建**（导读 + 6 子页）
   * [x] 工具抽象与 Zod 参数校验 (`learning/02-paradigms/src/tools.ts`)
-  * [ ] ReAct 循环推理机 (Reasoning + Acting)
-  * [ ] Plan-and-Solve (规划与求解器)
-  * [ ] Reflection (双角色生成与反思纠错)
+  * [x] 2.1 统一事件契约 + 安全计算器 + 首批离线单测 ([笔记](docs/02-paradigms/2.1-paradigm-foundations.md))
+  * [x] ReAct 循环推理机：原生 Function Calling + 三道停止条件 ([笔记](docs/02-paradigms/2.2-react.md))
+  * [x] Plan-and-Solve：Zod 结构化计划 + reasoning/fast 角色路由 ([笔记](docs/02-paradigms/2.3-plan-and-solve.md))
+  * [x] Reflection：结构化 Critique + 类型化轨迹记忆 ([笔记](docs/02-paradigms/2.4-reflection.md))
+  * [x] 2.5 范式选型与低代码平台对照 ([笔记](docs/02-paradigms/2.5-selection-and-lowcode.md))
+  * [x] 2.6 小结与 12 道自测 ([笔记](docs/02-paradigms/2.6-summary.md))
+  * [x] 视觉与交互升级：5 个交互式 SVG 图解组件 + 双模三范式实验台（51 条离线单测全绿） + 2.6 收尾插图
 * [ ] **第三部分：构建你的 Agent 框架**
   * [ ] 核心架构抽象与事件驱动设计
   * [ ] 工具插件系统与状态管理
