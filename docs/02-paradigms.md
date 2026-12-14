@@ -18,6 +18,11 @@ title: 本章导读与学习地图
 - 读旧文章时先看它引用的规范日期，没有日期的描述基本可以跳过。
 :::
 
+<figure class="sh-art sh-art--lift">
+  <img src="/images/art/ch02-hero.jpg" alt="蓝图表面并列的三座发光几何雕塑：蓝色螺旋循环、青绿色阶梯路径与紫色镜像双环" loading="lazy" />
+  <figcaption>三种经典范式的空间隐喻：边想边做的循环（ReAct）、先拆后解的阶梯（Plan-and-Solve）、镜像审视的双环（Reflection）。</figcaption>
+</figure>
+
 ## 这一章要回答的 5 个问题
 
 1. ReAct、Plan-and-Solve、Reflection 在「控制流光谱」上差在哪？什么任务选什么？

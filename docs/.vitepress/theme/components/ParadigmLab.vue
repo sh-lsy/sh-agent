@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { MetaEvent, ParadigmEvent } from '@paradigms/types.js';
 
 type TabKey = 'react' | 'plan' | 'reflection';
@@ -35,25 +35,84 @@ const TABS: Record<TabKey, { label: string; badge: string; defaultPrompt: string
 const activeTab = ref<TabKey>(props.defaultTab);
 const prompt = ref<string>(TABS[props.defaultTab].defaultPrompt);
 const useMock = ref<boolean>(true);
+const showUsageRows = ref<boolean>(false);
+const showUsageTable = ref<boolean>(false);
+const expandedView = ref<boolean>(false);
 const running = ref<boolean>(false);
+const playing = ref<boolean>(false);
 const runtimeOnline = ref<boolean>(false);
 const hasApiKey = ref<boolean>(false);
 const modelName = ref<string>('');
 const metaInfo = ref<MetaEvent | null>(null);
 const events = ref<ParadigmEvent[]>([]);
 const visibleCount = ref<number>(0);
+const streamEl = ref<HTMLElement | null>(null);
+const userScrolledUp = ref<boolean>(false);
 
 let abortCtrl: AbortController | null = null;
 let replayTimer: ReturnType<typeof setInterval> | null = null;
 
-const shownEvents = computed(() => events.value.slice(0, visibleCount.value));
+/** 过滤后用于展示的事件流（默认隐藏逐轮记账行，减少垂直占位；顶部汇总始终显示） */
+const displayEvents = computed(() =>
+  showUsageRows.value ? events.value : events.value.filter((e) => e.type !== 'usage')
+);
 
-const totalUsage = computed(() => {
-  for (let i = shownEvents.value.length - 1; i >= 0; i--) {
-    const e = shownEvents.value[i];
-    if (e.type === 'usage') return e;
+const shownEvents = computed(() => displayEvents.value.slice(0, visibleCount.value));
+
+/** 本次运行截至当前进度的逐次计费明细（真实模型与仿真均实时动态生成） */
+const usageHistory = computed(() => {
+  if (visibleCount.value === 0) return [];
+  const lastShown = shownEvents.value[shownEvents.value.length - 1];
+  const rawIndex = lastShown ? events.value.indexOf(lastShown) : -1;
+  const limit = rawIndex >= 0 ? rawIndex : events.value.length - 1;
+  return events.value
+    .slice(0, limit + 1)
+    .filter((e): e is Extract<ParadigmEvent, { type: 'usage' }> => e.type === 'usage');
+});
+
+/** 根据当前可见进度计算实时累计 Token（即便隐藏 usage 行，顶部汇总依然精确跟随） */
+const currentUsage = computed(() => {
+  const list = usageHistory.value;
+  return list.length > 0 ? list[list.length - 1] : null;
+});
+
+/** 顶部白话旁白：一屏内始终看清当前播到哪一步 */
+const narration = computed(() => {
+  const last = shownEvents.value[shownEvents.value.length - 1];
+  if (!last) {
+    if (running.value) return '正在连接本地运行时，等待事件流返回…';
+    return '点击「运行离线仿真」即可零成本回放；所有事件在下方固定视口内滚动展示，不会撑爆页面。';
   }
-  return null;
+  switch (last.type) {
+    case 'round_start':
+      return `进入第 ${last.round ?? 1} 轮循环…`;
+    case 'reasoning':
+      return '模型正在进行内部思维链推理（Reasoning）…';
+    case 'thought':
+      return '模型输出可见思考，准备决定下一步行动。';
+    case 'tool_call':
+      return `发起原生工具调用：${last.tool}（callId: ${last.callId ?? '—'}）`;
+    case 'tool_result':
+      return `收到工具 ${last.tool} 观察结果（${last.ok ? '成功' : '错误回灌自愈'}）`;
+    case 'plan':
+      return `Planner 已生成 ${last.steps.length} 步结构化计划，准备交由 Executor 逐项求解。`;
+    case 'step_start':
+      return `Executor 开始执行第 ${last.step} 步…`;
+    case 'step_result':
+      return `第 ${last.step} 步求解完成，结果写入短历史。`;
+    case 'draft':
+      return `Generator 产出草稿 v${last.iteration}，准备交由 Critic 评审。`;
+    case 'critique':
+      return last.passed
+        ? `Critic 第 ${last.iteration} 轮评审通过（passed=true），准备交付！`
+        : `Critic 第 ${last.iteration} 轮发现 ${last.issues.length} 处问题，打回修正…`;
+    case 'final_answer':
+      return '任务完成，已产出 Final Answer。';
+    case 'error':
+      return `执行中止或出错：${last.message}`;
+    default:
+      return '记录本轮 Token 消耗。';
+  }
 });
 
 function clearReplay() {
@@ -61,7 +120,35 @@ function clearReplay() {
     clearInterval(replayTimer);
     replayTimer = null;
   }
+  playing.value = false;
 }
+
+function scrollStreamToBottom() {
+  if (userScrolledUp.value || !streamEl.value) return;
+  nextTick(() => {
+    if (streamEl.value) {
+      streamEl.value.scrollTop = streamEl.value.scrollHeight;
+    }
+  });
+}
+
+function onStreamScroll() {
+  const el = streamEl.value;
+  if (!el) return;
+  const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+  userScrolledUp.value = distanceToBottom > 40;
+}
+
+watch(visibleCount, () => {
+  scrollStreamToBottom();
+});
+
+watch(showUsageRows, () => {
+  // 切换显示逐轮记账时，钳制可见步数避免越界
+  if (visibleCount.value > displayEvents.value.length) {
+    visibleCount.value = displayEvents.value.length;
+  }
+});
 
 function switchTab(tab: TabKey) {
   stopRun();
@@ -70,6 +157,7 @@ function switchTab(tab: TabKey) {
   events.value = [];
   visibleCount.value = 0;
   metaInfo.value = null;
+  userScrolledUp.value = false;
 }
 
 function stopRun() {
@@ -81,27 +169,53 @@ function stopRun() {
   running.value = false;
 }
 
-function stepForward() {
+function stepPrev() {
   clearReplay();
-  if (visibleCount.value < events.value.length) visibleCount.value++;
+  if (visibleCount.value > 1) {
+    visibleCount.value--;
+    userScrolledUp.value = false;
+  }
 }
 
-function showAll() {
+function stepNext() {
   clearReplay();
-  visibleCount.value = events.value.length;
+  if (visibleCount.value < displayEvents.value.length) {
+    visibleCount.value++;
+    userScrolledUp.value = false;
+  }
 }
 
-function replayAll() {
-  clearReplay();
-  if (events.value.length === 0) return;
-  visibleCount.value = 1;
+function togglePlay() {
+  if (playing.value) {
+    clearReplay();
+    return;
+  }
+  if (displayEvents.value.length === 0) return;
+  userScrolledUp.value = false;
+  if (visibleCount.value >= displayEvents.value.length) {
+    visibleCount.value = 1;
+  }
+  playing.value = true;
   replayTimer = setInterval(() => {
-    if (visibleCount.value >= events.value.length) {
+    if (visibleCount.value >= displayEvents.value.length) {
       clearReplay();
     } else {
       visibleCount.value++;
     }
-  }, 420);
+  }, 650);
+}
+
+function showAll() {
+  clearReplay();
+  userScrolledUp.value = false;
+  visibleCount.value = displayEvents.value.length;
+}
+
+function onScrub(e: Event) {
+  clearReplay();
+  const val = Number((e.target as HTMLInputElement).value);
+  visibleCount.value = val;
+  userScrolledUp.value = false;
 }
 
 async function run() {
@@ -109,6 +223,7 @@ async function run() {
   events.value = [];
   visibleCount.value = 0;
   metaInfo.value = null;
+  userScrolledUp.value = false;
   running.value = true;
   abortCtrl = new AbortController();
 
@@ -125,8 +240,11 @@ async function run() {
     });
 
     if (!res.ok || !res.body) {
-      events.value.push({ type: 'error', message: `本地运行时不可用（HTTP ${res.status}），请通过 pnpm run docs:learn 启动文档站。` });
-      visibleCount.value = events.value.length;
+      events.value.push({
+        type: 'error',
+        message: `本地运行时不可用（HTTP ${res.status}），请通过 pnpm run docs:learn 启动文档站。`,
+      });
+      visibleCount.value = displayEvents.value.length;
       return;
     }
 
@@ -153,7 +271,7 @@ async function run() {
           } else {
             events.value.push(parsed);
             if (!useMock.value) {
-              visibleCount.value = events.value.length;
+              visibleCount.value = displayEvents.value.length;
             }
           }
         } catch {
@@ -162,18 +280,20 @@ async function run() {
       }
     }
 
-    if (useMock.value && events.value.length > 0) {
-      replayAll();
+    if (useMock.value && displayEvents.value.length > 0) {
+      visibleCount.value = 1;
+      togglePlay();
     } else {
-      visibleCount.value = events.value.length;
+      visibleCount.value = displayEvents.value.length;
     }
   } catch (err: unknown) {
     if ((err as { name?: string })?.name !== 'AbortError') {
       events.value.push({
         type: 'error',
-        message: '未连接到本地 VitePress 运行时中间件（静态构建预览下仅展示界面，请运行 pnpm run docs:learn 体验实时与仿真流）。',
+        message:
+          '未连接到本地 VitePress 运行时中间件（静态构建预览下仅展示界面，请运行 pnpm run docs:learn 体验实时与仿真流）。',
       });
-      visibleCount.value = events.value.length;
+      visibleCount.value = displayEvents.value.length;
     }
   } finally {
     running.value = false;
@@ -202,6 +322,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="plab sh-no-print">
+    <!-- 顶部：范式 Tab + 运行时状态 -->
     <div class="plab__top">
       <div class="plab__tabs" role="tablist" aria-label="选择要运行的经典范式">
         <button
@@ -224,66 +345,130 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    <!-- 输入与运行按钮 -->
     <div class="plab__controls">
       <textarea v-model="prompt" rows="2" class="plab__input" aria-label="测试任务输入"></textarea>
       <div class="plab__bar">
-        <label class="plab__toggle">
-          <input v-model="useMock" type="checkbox" :disabled="!hasApiKey" />
-          <span>离线仿真（零 token）{{ !hasApiKey ? ' · 未检测到 API Key' : '' }}</span>
-        </label>
+        <div class="plab__toggles">
+          <label class="plab__toggle">
+            <input v-model="useMock" type="checkbox" :disabled="!hasApiKey" />
+            <span>离线仿真（零 token）</span>
+          </label>
+          <label class="plab__toggle">
+            <input v-model="showUsageRows" type="checkbox" />
+            <span>显示逐轮记账</span>
+          </label>
+        </div>
 
         <div class="plab__actions">
           <button v-if="!running" type="button" class="plab__btn plab__btn--primary sh-focusable" @click="run">
-            {{ useMock ? '▶ 运行离线仿真' : '⚡ 实测真实模型（消耗 token）' }}
+            {{ useMock ? '▶ 运行离线仿真' : '⚡ 实测真实模型' }}
           </button>
           <button v-else type="button" class="plab__btn plab__btn--danger sh-focusable" @click="stopRun">
             ■ 中止运行
           </button>
-          <button
-            v-if="events.length > 0 && visibleCount < events.length"
-            type="button"
-            class="plab__btn sh-focusable"
-            @click="stepForward"
-          >
-            单步 +1
-          </button>
-          <button
-            v-if="events.length > 0 && visibleCount < events.length"
-            type="button"
-            class="plab__btn sh-focusable"
-            @click="showAll"
-          >
-            全部展开
-          </button>
-          <button
-            v-if="events.length > 0 && !running && visibleCount >= events.length"
-            type="button"
-            class="plab__btn sh-focusable"
-            @click="replayAll"
-          >
-            ↻ 重播轨迹
+          <button type="button" class="plab__btn sh-focusable" @click="expandedView = !expandedView">
+            {{ expandedView ? '收起视口' : '展开全部高度' }}
           </button>
         </div>
       </div>
-      <div class="plab__hint">{{ TABS[activeTab].hint }}</div>
     </div>
 
-    <div v-if="metaInfo || totalUsage" class="plab__meta">
-      <span v-if="metaInfo" class="sh-badge" :class="metaInfo.mode === 'live' ? 'sh-badge--final' : 'sh-badge--observe'">
-        {{ metaInfo.mode === 'live' ? `Live · ${metaInfo.model}` : 'Simulation 离线仿真' }}
-      </span>
-      <span v-if="totalUsage" class="plab__usage">
-        累计 Token：<strong>{{ totalUsage.sessionTotalTokens }}</strong>（Prompt {{ totalUsage.sessionPromptTokens }}）
-      </span>
-      <span v-if="events.length > 0" class="plab__progress">事件进度：{{ visibleCount }} / {{ events.length }}</span>
+    <!-- 实时旁白 + 回放控制器（始终留在视口顶部，不随事件流滚走） -->
+    <div class="plab__narration">
+      <div class="plab__narration-text">
+        <span v-if="metaInfo" class="sh-badge" :class="metaInfo.mode === 'live' ? 'sh-badge--final' : 'sh-badge--observe'">
+          {{ metaInfo.mode === 'live' ? `Live · ${metaInfo.model}` : 'Simulation' }}
+        </span>
+        <span class="plab__narration-msg">{{ narration }}</span>
+      </div>
+      <div v-if="currentUsage" class="plab__usage-pill">
+        <span>
+          {{ metaInfo?.mode === 'live' ? '实时' : '仿真' }}累计 <strong>{{ currentUsage.sessionTotalTokens }}</strong> tokens（Prompt {{ currentUsage.sessionPromptTokens }}）
+        </span>
+        <button type="button" class="plab__mini-btn sh-focusable" @click="showUsageTable = !showUsageTable">
+          {{ showUsageTable ? '收起账单' : '账单明细' }}
+        </button>
+      </div>
     </div>
 
-    <div class="plab__stream">
+    <div v-if="showUsageTable && usageHistory.length > 0" class="plab__bill">
+      <div class="plab__bill-head">
+        <span>本次运行成本账（{{ metaInfo?.mode === 'live' ? '真实模型实时 usage' : '离线仿真采样 usage' }}）</span>
+        <span>共 {{ usageHistory.length }} 次计费调用</span>
+      </div>
+      <table class="plab__bill-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>轮次</th>
+            <th>Prompt</th>
+            <th>Completion</th>
+            <th>本轮合计</th>
+            <th>会话累计</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(u, ui) in usageHistory" :key="ui">
+            <td>{{ ui + 1 }}</td>
+            <td>{{ u.round !== undefined ? `第 ${u.round} 轮` : '规划' }}</td>
+            <td>{{ u.promptTokens }}</td>
+            <td>{{ u.completionTokens }}</td>
+            <td>{{ u.totalTokens }}</td>
+            <td><strong>{{ u.sessionTotalTokens }}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div v-if="displayEvents.length > 0" class="plab__player">
+      <div class="plab__player-btns">
+        <button type="button" class="plab__pbtn sh-focusable" :disabled="visibleCount <= 1" @click="stepPrev">◀ 上一步</button>
+        <button type="button" class="plab__pbtn plab__pbtn--accent sh-focusable" @click="togglePlay">
+          {{ playing ? '⏸ 暂停' : visibleCount >= displayEvents.length ? '↻ 重播' : '▶ 继续' }}
+        </button>
+        <button type="button" class="plab__pbtn sh-focusable" :disabled="visibleCount >= displayEvents.length" @click="stepNext">
+          下一步 ▶
+        </button>
+        <button
+          v-if="visibleCount < displayEvents.length"
+          type="button"
+          class="plab__pbtn sh-focusable"
+          @click="showAll"
+        >
+          跳至末尾
+        </button>
+      </div>
+      <div class="plab__scrubber">
+        <input
+          type="range"
+          min="1"
+          :max="displayEvents.length"
+          :value="Math.max(1, visibleCount)"
+          aria-label="回放进度"
+          @input="onScrub"
+        />
+        <span class="plab__progress">{{ visibleCount }} / {{ displayEvents.length }}</span>
+      </div>
+    </div>
+
+    <!-- 固定高度的内部滚动事件流容器 -->
+    <div
+      ref="streamEl"
+      class="plab__stream"
+      :class="{ 'is-expanded': expandedView }"
+      @scroll="onStreamScroll"
+    >
       <div v-if="shownEvents.length === 0" class="plab__empty">
-        点击上方「运行离线仿真」即可零成本查看 <code>ParadigmEvent</code> 实时事件流；配置 <code>.env</code> 后可取消勾选切到真实模型。
+        {{ TABS[activeTab].hint }}
       </div>
 
-      <div v-for="(evt, idx) in shownEvents" :key="idx" class="plab__evt" :class="`plab__evt--${evt.type}`">
+      <div
+        v-for="(evt, idx) in shownEvents"
+        :key="idx"
+        class="plab__evt"
+        :class="[`plab__evt--${evt.type}`, { 'is-latest': idx === shownEvents.length - 1 }]"
+      >
         <template v-if="evt.type === 'round_start'">
           <div class="plab__divider">第 {{ evt.round }} 轮</div>
         </template>
@@ -380,7 +565,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .plab__tabs {
@@ -393,7 +578,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 6px 12px;
+  padding: 5px 11px;
   background: var(--sh-surface-2);
   border: 1px solid var(--sh-border);
   border-radius: var(--sh-radius);
@@ -441,13 +626,13 @@ onBeforeUnmount(() => {
 
 .plab__input {
   width: 100%;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--sh-border-strong);
   border-radius: var(--sh-radius);
   background: var(--sh-surface-2);
   color: var(--vp-c-text-1);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.45;
   resize: vertical;
 }
 
@@ -457,14 +642,20 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 8px;
+}
+
+.plab__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 
 .plab__toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
+  gap: 5px;
+  font-size: 12px;
   color: var(--vp-c-text-2);
   cursor: pointer;
 }
@@ -476,12 +667,12 @@ onBeforeUnmount(() => {
 }
 
 .plab__btn {
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: var(--sh-radius-sm);
   border: 1px solid var(--sh-border-strong);
   background: var(--sh-surface-2);
   color: var(--vp-c-text-1);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -498,36 +689,172 @@ onBeforeUnmount(() => {
   color: #ffffff;
 }
 
-.plab__hint {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--vp-c-text-3);
-}
-
-.plab__meta {
+.plab__narration {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 10px;
   padding: 8px 12px;
   background: var(--sh-surface-2);
   border: 1px solid var(--sh-border);
   border-radius: var(--sh-radius);
+  font-size: 12.5px;
+}
+
+.plab__narration-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--vp-c-text-1);
+}
+
+.plab__narration-msg {
+  font-weight: 500;
+}
+
+.plab__usage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 12px;
+  font-family: var(--vp-font-family-mono);
   color: var(--vp-c-text-2);
 }
 
-.plab__progress {
-  margin-left: auto;
-  font-family: var(--vp-font-family-mono);
+.plab__mini-btn {
+  padding: 2px 8px;
+  border: 1px solid var(--sh-border-strong);
+  border-radius: var(--sh-radius-sm);
+  background: var(--sh-surface);
+  color: var(--vp-c-brand-1);
+  font-family: var(--vp-font-family-base);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
+.plab__bill {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: var(--sh-surface-2);
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius);
+  overflow-x: auto;
+}
+
+.plab__bill-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+  margin-bottom: 6px;
+}
+
+.plab__bill-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: var(--vp-font-family-mono);
+  margin: 0 !important;
+  display: table !important;
+}
+
+.plab__bill-table th,
+.plab__bill-table td {
+  padding: 4px 8px;
+  border: 1px solid var(--sh-border);
+  text-align: right;
+}
+
+.plab__bill-table th:first-child,
+.plab__bill-table td:first-child,
+.plab__bill-table th:nth-child(2),
+.plab__bill-table td:nth-child(2) {
+  text-align: left;
+}
+
+.plab__player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: var(--sh-surface-2);
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius);
+}
+
+.plab__player-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plab__pbtn {
+  padding: 3px 9px;
+  border: 1px solid var(--sh-border-strong);
+  border-radius: var(--sh-radius-sm);
+  background: var(--sh-surface);
+  color: var(--vp-c-text-1);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plab__pbtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.plab__pbtn--accent {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
+.plab__scrubber {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 160px;
+  max-width: 280px;
+}
+
+.plab__scrubber input[type='range'] {
+  flex: 1;
+  accent-color: var(--vp-c-brand-1);
+  cursor: pointer;
+}
+
+.plab__progress {
+  font-size: 12px;
+  font-family: var(--vp-font-family-mono);
+  color: var(--vp-c-text-2);
+  white-space: nowrap;
+}
+
+/* 关键优化：默认固定最大高度 + 内部平滑滚动，绝不撑爆页面 */
 .plab__stream {
-  margin-top: 12px;
+  margin-top: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+}
+
+.plab__stream.is-expanded {
+  max-height: none;
+  overflow-y: visible;
 }
 
 .plab__empty {
@@ -541,15 +868,20 @@ onBeforeUnmount(() => {
 }
 
 .plab__evt {
-  padding: 10px 12px;
+  padding: 9px 12px;
   background: var(--sh-surface-2);
   border: 1px solid var(--sh-border);
   border-radius: var(--sh-radius);
+  transition: border-color 0.2s var(--sh-ease);
+}
+
+.plab__evt.is-latest {
+  border-color: var(--vp-c-brand-1);
 }
 
 .plab__evt--round_start,
 .plab__evt--usage {
-  padding: 4px 10px;
+  padding: 3px 8px;
   background: transparent;
   border: 0;
 }
@@ -559,13 +891,13 @@ onBeforeUnmount(() => {
   font-weight: 700;
   color: var(--vp-c-text-3);
   border-bottom: 1px dashed var(--sh-border-strong);
-  padding-bottom: 4px;
+  padding-bottom: 3px;
 }
 
 .plab__text {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.55;
   color: var(--vp-c-text-1);
 }
 
@@ -589,26 +921,27 @@ onBeforeUnmount(() => {
 
 .plab__plan,
 .plab__list {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   padding-left: 18px;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.55;
   color: var(--vp-c-text-1);
 }
 
 .plab__pre {
-  margin: 8px 0 0;
-  padding: 10px 12px;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  max-height: 160px;
+  overflow: auto;
   background: var(--sh-surface);
   border: 1px solid var(--sh-border);
   border-radius: var(--sh-radius-sm);
-  overflow-x: auto;
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .plab__usage-line {
-  font-size: 12px;
+  font-size: 11.5px;
   font-family: var(--vp-font-family-mono);
   color: var(--vp-c-text-3);
 }
