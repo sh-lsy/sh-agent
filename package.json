@@ -15,6 +15,7 @@
     "check:secrets": "node scripts/check-secrets.mjs",
     "dev:01": "tsx learning/01-fundamentals/src/index.ts",
     "dev:02": "tsx learning/02-paradigms/src/index.ts",
+    "dev:03": "tsx learning/03-framework/src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

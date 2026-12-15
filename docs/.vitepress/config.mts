@@ -169,9 +169,17 @@ export default defineConfig({
         ],
       },
       {
-        text: '第三部分：构建 Agent 框架',
-        collapsed: true,
-        items: [{ text: '03. 自研轻量级 TS Agent 框架', link: '/03-framework' }],
+        text: '第三部分：自研轻量级 TS Agent 框架',
+        collapsed: false,
+        items: [
+          { text: '本章导读与学习地图', link: '/03-framework' },
+          { text: '3.1 主流编排原语全景', link: '/03-framework/3.1-orchestration-primitives' },
+          { text: '3.2 微内核与组合式架构', link: '/03-framework/3.2-microkernel-and-plugins' },
+          { text: '3.3 工具注册表与执行管线', link: '/03-framework/3.3-tool-registry-pipeline' },
+          { text: '3.4 会话记忆与范式框架化', link: '/03-framework/3.4-memory-and-strategies' },
+          { text: '3.5 插件组合实战与选型指南', link: '/03-framework/3.5-plugins-and-selection' },
+          { text: '3.6 小结与自测', link: '/03-framework/3.6-summary' },
+        ],
       },
       {
         text: '第四部分：高级基础设施',

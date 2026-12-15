@@ -37,7 +37,9 @@ features:
 | 章节模块 | 原著内容对照 | 实践与 TS 重构重点 | 状态 |
 | :--- | :--- | :--- | :--- |
 | **01. 基础认知** | Hello-Agents Ch 1（骨架对齐 + 现代实践补注） | 7 节子页 + 可回放 Agent Loop 实验台、协议栈、PEAS、12 题自测；侧栏折叠 / 大屏宽版心 | 🟢 已完成 |
+| **🎬 配套视频·第01集** | 1.1 什么是智能体（视频化重构） | Act 1–3 全集按 v4 3D 运镜 × 1.2s 刀光斩击 × 龙安灵心终版完成合片归档（`332.1s` / `54.96 MB`，`video/archive/ep01/ep01_final.mp4`） | 🟢 已完成 |
+| **🎬 配套视频·第02集** | 1.2 三类分类维度与双系统 | 千问 `longanlingxin_v3.1` 全集终版已成片归档（`ep02_final.mp4`，`457.9s` / `52.8 MB`） | 🟢 已完成 |
 | **02. 经典范式** | Hello-Agents Ch 4~5 | ReAct / Plan-and-Solve / Reflection 三范式 + 5 个交互图解 + 双模实验台 + 12 道自测；51 条离线单测 | 🟢 已完成 |
-| **03. 自研框架** | Hello-Agents Ch 6~7 | 组合式 Agent 运行时架构、事件驱动、中间件机制 | ⚪ 规划中 |
+| **03. 自研框架** | Hello-Agents Ch 6~7 | 组合式 Agent 微内核（7 钩子插件 / ToolRegistry / MemoryStore / 四策略插槽）+ 6 个交互图解 + 双模 FrameworkLab + 4 张插图 + 12 道自测；113 条新增离线单测 | 🟢 已完成 |
 | **04. 基础设施** | Hello-Agents Ch 8~12 | 记忆系统、上下文预算裁剪、MCP (Model Context Protocol) 协议 | ⚪ 规划中 |
 | **05. 综合实战** | Hello-Agents Ch 13~16 | 智能旅行助手、自动化 Deep Research 深度研究 Agent、赛博小镇 | ⚪ 规划中 |

@@ -42,6 +42,13 @@ import PlanSolveDiagram from './components/PlanSolveDiagram.vue';
 import ReflectionLoopDiagram from './components/ReflectionLoopDiagram.vue';
 import ParadigmSelector from './components/ParadigmSelector.vue';
 import ParadigmLab from './components/ParadigmLab.vue';
+import OrchestrationPrimitivesMap from './components/OrchestrationPrimitivesMap.vue';
+import PluginLifecycleFlow from './components/PluginLifecycleFlow.vue';
+import ToolRegistryPipeline from './components/ToolRegistryPipeline.vue';
+import StrategySlotArchitecture from './components/StrategySlotArchitecture.vue';
+import FrameworkLab from './components/FrameworkLab.vue';
+import MemoryWindowDiagram from './components/MemoryWindowDiagram.vue';
+import PluginOrderDiagram from './components/PluginOrderDiagram.vue';
 
 export default {
   extends: DefaultTheme,
@@ -68,5 +75,12 @@ export default {
     app.component('ReflectionLoopDiagram', ReflectionLoopDiagram);
     app.component('ParadigmSelector', ParadigmSelector);
     app.component('ParadigmLab', ParadigmLab);
+    app.component('OrchestrationPrimitivesMap', OrchestrationPrimitivesMap);
+    app.component('PluginLifecycleFlow', PluginLifecycleFlow);
+    app.component('ToolRegistryPipeline', ToolRegistryPipeline);
+    app.component('StrategySlotArchitecture', StrategySlotArchitecture);
+    app.component('FrameworkLab', FrameworkLab);
+    app.component('MemoryWindowDiagram', MemoryWindowDiagram);
+    app.component('PluginOrderDiagram', PluginOrderDiagram);
   },
 };

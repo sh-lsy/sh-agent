@@ -143,6 +143,8 @@ Copy-Item .env.example .env # Windows PowerShell
   * [x] 1.6 协议栈与适用边界：MCP 2026-07-28 / A2A / WebMCP / Workflow vs Agent ([笔记](docs/01-fundamentals/1.6-protocols-and-boundary.md))
   * [x] 1.7 小结与 12 道自测 ([笔记](docs/01-fundamentals/1.7-summary.md))
   * [x] 文档站体验：侧栏整体折叠、大屏宽版心、实验台动画与中止安全打磨 ([主题](docs/.vitepress/theme/index.ts))
+  * [x] **配套视频第 01 集（全集完结）**：Act 1（`91.1s`）+ Act 2（`64.4s`）+ Act 3（`176.5s`）全集按 v4 3D 运镜 × 1.2s 刀光斩击 × 龙安灵心（`longanlingxin_v3.1`）终版完成合片归档，成片 `332.1s`（`54.96 MB`）存于 `video/archive/ep01/ep01_final.mp4`
+  * [x] **配套视频第 02 集（已成片归档）**：三类分类维度与双系统（对应 `1.2`，千问 `longanlingxin_v3.1` 全集终版 `ep02_final.mp4`，`457.9s` / `52.8 MB`，1080p30）
   * [ ] 提示词工程（Prompt Engineering）与结构化输出（下一步）
 * [x] **第二部分：智能体经典范式构建**（导读 + 6 子页）
   * [x] 工具抽象与 Zod 参数校验 (`learning/02-paradigms/src/tools.ts`)
@@ -153,9 +155,14 @@ Copy-Item .env.example .env # Windows PowerShell
   * [x] 2.5 范式选型与低代码平台对照 ([笔记](docs/02-paradigms/2.5-selection-and-lowcode.md))
   * [x] 2.6 小结与 12 道自测 ([笔记](docs/02-paradigms/2.6-summary.md))
   * [x] 视觉与交互升级：5 个交互式 SVG 图解组件 + 双模三范式实验台（51 条离线单测全绿） + 2.6 收尾插图
-* [ ] **第三部分：构建你的 Agent 框架**
-  * [ ] 核心架构抽象与事件驱动设计
-  * [ ] 工具插件系统与状态管理
+* [x] **第三部分：构建你的 Agent 框架**（导读 + 6 子页）
+  * [x] 核心契约与零依赖编排原语（StateGraph / Role-Play / Handoffs）([笔记](docs/03-framework/3.1-orchestration-primitives.md))
+  * [x] 组合式微内核与 7 钩子插件生命周期 (`learning/03-framework/src/core/create-agent.ts`) ([笔记](docs/03-framework/3.2-microkernel-and-plugins.md))
+  * [x] `ToolRegistry` 动态注册、超时竞速与受限并发管线 ([笔记](docs/03-framework/3.3-tool-registry-pipeline.md))
+  * [x] `MemoryStore` 滑窗抽象与四范式 `Strategy` 插槽 ([笔记](docs/03-framework/3.4-memory-and-strategies.md))
+  * [x] 插件组合实战（Logger / BudgetGuard / ApprovalGate）与框架选型 ([笔记](docs/03-framework/3.5-plugins-and-selection.md))
+  * [x] 3.6 小结与 12 道自测 ([笔记](docs/03-framework/3.6-summary.md))
+  * [x] 视觉与交互升级：6 个交互式动画图解 + 双模 `FrameworkLab` 实验台 + 4 张蓝图艺术插图（113 条新增离线单测，全仓 164 条全绿）
 * [ ] **第四部分：高级知识扩展与基础设施**
   * [ ] 记忆系统与内存向量检索 (Memory & RAG)
   * [ ] 上下文工程与 Token 动态裁剪
