@@ -183,8 +183,16 @@ export default defineConfig({
       },
       {
         text: '第四部分：高级基础设施',
-        collapsed: true,
-        items: [{ text: '04. 记忆 / 上下文 / MCP 通信', link: '/04-infrastructure' }],
+        collapsed: false,
+        items: [
+          { text: '本章导读与学习地图', link: '/04-infrastructure' },
+          { text: '4.1 记忆系统与 Agentic RAG', link: '/04-infrastructure/4.1-memory-and-rag' },
+          { text: '4.2 上下文工程与 Token 预算', link: '/04-infrastructure/4.2-context-engineering' },
+          { text: '4.3 MCP 协议实战：标准化工具生态', link: '/04-infrastructure/4.3-mcp-protocol' },
+          { text: '4.4 A2A v1.0 与智能体通信全景', link: '/04-infrastructure/4.4-a2a-and-protocols' },
+          { text: '4.5 轨迹、奖励与自动化评估', link: '/04-infrastructure/4.5-trajectory-reward-eval' },
+          { text: '4.6 小结与自测', link: '/04-infrastructure/4.6-summary' },
+        ],
       },
       {
         text: '第五部分：综合实战与应用',

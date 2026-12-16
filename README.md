@@ -163,11 +163,14 @@ Copy-Item .env.example .env # Windows PowerShell
   * [x] 插件组合实战（Logger / BudgetGuard / ApprovalGate）与框架选型 ([笔记](docs/03-framework/3.5-plugins-and-selection.md))
   * [x] 3.6 小结与 12 道自测 ([笔记](docs/03-framework/3.6-summary.md))
   * [x] 视觉与交互升级：6 个交互式动画图解 + 双模 `FrameworkLab` 实验台 + 4 张蓝图艺术插图（113 条新增离线单测，全仓 164 条全绿）
-* [ ] **第四部分：高级知识扩展与基础设施**
-  * [ ] 记忆系统与内存向量检索 (Memory & RAG)
-  * [ ] 上下文工程与 Token 动态裁剪
-  * [ ] 智能体通信协议 (TypeScript 版 MCP 实现)
-  * [ ] 智能体自动化评估 (Evaluation)
+* [x] **第四部分：高级知识扩展与基础设施**（导读 + 6 子页）
+  * [x] 4.1 记忆系统与 Agentic RAG：纯 TS 混合向量库（余弦 + 关键词 + 时间衰减）、切片重叠与记忆工具化 ([笔记](docs/04-infrastructure/4.1-memory-and-rag.md))
+  * [x] 4.2 上下文工程与 Token 预算：GSSC 流水线、`js-tiktoken` 预算裁剪（保 `tool_call` 原子配对）、头尾截断与结构化笔记 ([笔记](docs/04-infrastructure/4.2-context-engineering.md))
+  * [x] 4.3 MCP 协议实战：`McpServer` + `Client` + `InMemoryTransport` 离线测试、微内核工具适配器与 `MCP 2026-07-28` 演进 ([笔记](docs/04-infrastructure/4.3-mcp-protocol.md))
+  * [x] 4.4 A2A v1.0 与智能体通信全景：MCP vs A2A vs ANP 边界、Agent Card 发现与 Task 异步路由 ([笔记](docs/04-infrastructure/4.4-a2a-and-protocols.md))
+  * [x] 4.5 轨迹、奖励与自动化评估：Agentic-RL 可验证奖励直觉、`TrajectoryRecorder` 插件与离线批量评测报告 ([笔记](docs/04-infrastructure/4.5-trajectory-reward-eval.md))
+  * [x] 4.6 小结与 12 道自测 ([笔记](docs/04-infrastructure/4.6-summary.md))
+  * [x] 视觉与交互升级：6 个交互式动画图解 + 双模 `InfraLab` 实验台 + 5 张蓝图艺术插图（40 条新增离线单测，全仓 204 条全绿）
 * [ ] **第五部分：综合案例进阶与毕业设计**
   * [ ] 智能旅行助手实战
   * [ ] 自动化深度研究智能体 (Deep Research)

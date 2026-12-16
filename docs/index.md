@@ -41,5 +41,5 @@ features:
 | **🎬 配套视频·第02集** | 1.2 三类分类维度与双系统 | 千问 `longanlingxin_v3.1` 全集终版已成片归档（`ep02_final.mp4`，`457.9s` / `52.8 MB`） | 🟢 已完成 |
 | **02. 经典范式** | Hello-Agents Ch 4~5 | ReAct / Plan-and-Solve / Reflection 三范式 + 5 个交互图解 + 双模实验台 + 12 道自测；51 条离线单测 | 🟢 已完成 |
 | **03. 自研框架** | Hello-Agents Ch 6~7 | 组合式 Agent 微内核（7 钩子插件 / ToolRegistry / MemoryStore / 四策略插槽）+ 6 个交互图解 + 双模 FrameworkLab + 4 张插图 + 12 道自测；113 条新增离线单测 | 🟢 已完成 |
-| **04. 基础设施** | Hello-Agents Ch 8~12 | 记忆系统、上下文预算裁剪、MCP (Model Context Protocol) 协议 | ⚪ 规划中 |
+| **04. 基础设施** | Hello-Agents Ch 8~12 | 记忆与 Agentic RAG / 上下文预算裁剪（原子 tool_call 保护）/ MCP & A2A v1.0 协议 / 轨迹、可验证奖励与自动化评估 + 6 个交互图解 + 双模 InfraLab + 5 张插图 + 12 道自测；40 条新增离线单测 | 🟢 已完成 |
 | **05. 综合实战** | Hello-Agents Ch 13~16 | 智能旅行助手、自动化 Deep Research 深度研究 Agent、赛博小镇 | ⚪ 规划中 |

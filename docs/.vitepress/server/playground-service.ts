@@ -26,9 +26,32 @@ import { createApprovalGatePlugin } from '../../../learning/03-framework/src/plu
 import { transferMoneyTool } from '../../../learning/03-framework/src/cli/demo-tools.js';
 import { scriptedComplete, toolCall } from '../../../learning/03-framework/src/testing/fake-llm.js';
 import type { AgentPlugin, AgentStrategy, FrameworkEvent } from '../../../learning/03-framework/src/types.js';
+import { createHashEmbedder } from '../../../learning/04-infrastructure/src/memory/embedder.js';
+import { createVectorMemoryStore } from '../../../learning/04-infrastructure/src/memory/vector-memory.js';
+import { createMemoryTools } from '../../../learning/04-infrastructure/src/memory/memory-tools.js';
+import { createContextGuardPlugin } from '../../../learning/04-infrastructure/src/context/context-guard-plugin.js';
+import { createDemoMcpServer } from '../../../learning/04-infrastructure/src/mcp/demo-server.js';
+import { createInMemoryMcpClient, mcpToolsToAgentTools } from '../../../learning/04-infrastructure/src/mcp/mcp-client.js';
+import { createDemoA2ARouter } from '../../../learning/04-infrastructure/src/a2a/demo-agents.js';
+import { createTrajectoryRecorder } from '../../../learning/04-infrastructure/src/eval/trajectory.js';
+import {
+  createAnswerMatchReward,
+  createToolHitReward,
+  createEfficiencyReward,
+  createNoErrorReward,
+  evaluateRewards,
+} from '../../../learning/04-infrastructure/src/eval/rewards.js';
+import type { InfraEvent } from '../../../learning/04-infrastructure/src/types.js';
 
-export type PlaygroundParadigm = 'first' | ParadigmMode | 'framework';
+export type PlaygroundParadigm = 'first' | ParadigmMode | 'framework' | 'infra';
 export type FrameworkStrategyMode = 'simple' | 'react' | 'plan' | 'reflection';
+export type InfraScenarioMode = 'memory_rag' | 'context_guard' | 'mcp_bridge' | 'a2a_eval';
+
+export interface InfraLabConfig {
+  scenario?: InfraScenarioMode;
+  maxTokens?: number;
+  maxToolOutputChars?: number;
+}
 
 export interface FrameworkLabConfig {
   strategy?: FrameworkStrategyMode;
@@ -46,9 +69,10 @@ export interface PlaygroundRunRequest {
   /** 不传默认为第一章 first-agent，保持向下兼容 */
   paradigm?: PlaygroundParadigm;
   framework?: FrameworkLabConfig;
+  infra?: InfraLabConfig;
 }
 
-type StreamEvent = FrameworkEvent | ParadigmEvent | MetaEvent;
+type StreamEvent = InfraEvent | FrameworkEvent | ParadigmEvent | MetaEvent;
 
 const DEFAULT_PROMPT = '你好，请帮我查询一下今天成都的天气，然后根据天气推荐一个合适的旅游景点。';
 
@@ -207,6 +231,276 @@ function createFrameworkStream(
   return agent.run(prompt, { signal });
 }
 
+const INFRA_DEFAULT_PROMPTS: Record<InfraScenarioMode, string> = {
+  memory_rag: '帮我检索记忆库里关于 MCP 传输方式和上下文裁剪铁律的笔记，并总结要点。',
+  context_guard: '基于历史长日志，帮我定位上下文裁剪与超长工具输出截断的效果。',
+  mcp_bridge: '请调用 MCP 知识工具查询 mcp 主题，并估算 1200 输入 / 400 输出 token 的 fast 档成本。',
+  a2a_eval: '请将「对比 MCP 与 A2A 边界」委派给合适技能的 Agent，并对本次运行做可验证奖励打分。',
+};
+
+async function* createInfraStream(
+  prompt: string,
+  useMock: boolean,
+  cfg: InfraLabConfig,
+  signal: AbortSignal
+): AsyncGenerator<InfraEvent> {
+  const scenario: InfraScenarioMode =
+    cfg.scenario === 'context_guard' || cfg.scenario === 'mcp_bridge' || cfg.scenario === 'a2a_eval'
+      ? cfg.scenario
+      : 'memory_rag';
+
+  const pendingInfraEvents: InfraEvent[] = [];
+  const recorder = createTrajectoryRecorder();
+
+  const embedder = createHashEmbedder(128);
+  const memoryStore = createVectorMemoryStore(embedder);
+  await memoryStore.add({
+    id: 'mem-mcp',
+    kind: 'semantic',
+    tags: ['mcp', 'protocol'],
+    importance: 0.9,
+    content: 'MCP 2026-07-28 规范以 Streamable HTTP 为主传输并引入无状态 server/discover 发现。',
+  });
+  await memoryStore.add({
+    id: 'mem-trim',
+    kind: 'procedural',
+    tags: ['context', 'trim'],
+    importance: 0.95,
+    content: '上下文裁剪铁律：assistant(tool_calls) 与紧随的 tool 结果必须作为原子组同生共死。',
+  });
+  await memoryStore.add({
+    id: 'mem-a2a',
+    kind: 'semantic',
+    tags: ['a2a', 'protocol'],
+    importance: 0.85,
+    content: 'A2A v1.0 由 Linux Foundation AAIF 治理，负责跨智能体 Agent Card 发现与 Task 委派。',
+  });
+
+  if (scenario === 'a2a_eval') {
+    const router = createDemoA2ARouter();
+    const matched = router.findBySkill('调研');
+    const targetName = matched[0]?.name ?? 'research-specialist';
+    const task = await router.delegate(targetName, prompt, {
+      onStateChange: (t) => {
+        pendingInfraEvents.push({
+          type: 'a2a_task',
+          taskId: t.id,
+          targetAgent: t.targetAgent,
+          state: t.state,
+          summary:
+            t.state === 'completed'
+              ? `交付产物 ${t.artifacts.map((a) => a.name).join(', ') || '无'}`
+              : `任务进入 ${t.state} 状态`,
+        });
+      },
+    });
+    for (const ev of pendingInfraEvents.splice(0)) yield ev;
+
+    const answer = task.artifacts[0]?.content ?? `任务 ${task.id} 状态：${task.state}`;
+    yield { type: 'final_answer', content: answer };
+
+    const reward = await evaluateRewards(
+      {
+        runId: task.id,
+        caseId: 'infra-lab-a2a',
+        input: prompt,
+        finalAnswer: answer,
+        steps: [
+          { index: 0, kind: 'tool_call', content: `A2A delegate -> ${targetName}`, toolName: 'a2a_delegate', timestamp: Date.now() },
+          { index: 1, kind: 'answer', content: answer, ok: task.state === 'completed', timestamp: Date.now() },
+        ],
+        usage: { promptTokens: 48, completionTokens: 64, totalTokens: 112, modelCalls: 1 },
+        durationMs: 18,
+        succeeded: task.state === 'completed',
+      },
+      [
+        createAnswerMatchReward(0.4),
+        createToolHitReward(0.3),
+        createEfficiencyReward(0.2),
+        createNoErrorReward(0.1),
+      ],
+      { mustInclude: ['MCP', 'A2A'], expectedTools: ['a2a_delegate'], maxSteps: 4, maxTokens: 300 }
+    );
+
+    yield {
+      type: 'eval_score',
+      caseId: 'infra-lab-a2a',
+      totalScore: reward.totalScore,
+      passed: reward.totalScore >= 0.6,
+      summary: reward.breakdowns.map((b) => `${b.name}=${b.score.toFixed(2)}`).join(' · '),
+    };
+    return;
+  }
+
+  let mcpAdapter: Awaited<ReturnType<typeof createInMemoryMcpClient>> | null = null;
+  try {
+    const tools = [...createMemoryTools(memoryStore)];
+
+    if (scenario === 'mcp_bridge') {
+      const server = createDemoMcpServer();
+      mcpAdapter = await createInMemoryMcpClient('sh-agent-handbook-mcp', server);
+      const mcpTools = await mcpToolsToAgentTools(mcpAdapter, {
+        onCall: (info) => {
+          pendingInfraEvents.push({
+            type: 'mcp_call',
+            server: info.server,
+            tool: info.tool,
+            transport: 'in-memory',
+            ok: info.ok,
+            durationMs: info.durationMs,
+          });
+        },
+      });
+      tools.push(...mcpTools);
+    }
+
+    const plugins: AgentPlugin[] = [
+      recorder.plugin,
+      createContextGuardPlugin({
+        maxTokens: Math.max(180, Math.floor(cfg.maxTokens ?? 420)),
+        reserveForOutput: 80,
+        maxToolOutputChars: Math.max(120, Math.floor(cfg.maxToolOutputChars ?? 260)),
+        onTrim: (report) => {
+          pendingInfraEvents.push({
+            type: 'context_trim',
+            beforeTokens: report.beforeTokens,
+            afterTokens: report.afterTokens,
+            droppedCount: report.droppedCount,
+            summarizedCount: report.summarizedCount,
+          });
+        },
+        onTruncate: (toolName, res) => {
+          if (res.truncated) {
+            // 复用 context_trim 事件通道向前端广播截断计数；
+            // 当 truncatedOutputs > 0 时，beforeTokens / afterTokens 字段承载截断前后的字符数
+            pendingInfraEvents.push({
+              type: 'context_trim',
+              beforeTokens: res.originalChars,
+              afterTokens: res.keptChars,
+              droppedCount: 0,
+              summarizedCount: 0,
+              truncatedOutputs: 1,
+            });
+            pendingInfraEvents.push({
+              type: 'hook_trace',
+              hook: 'afterTool',
+              plugin: 'context-guard',
+              phase: 'modified',
+              detail: `截断工具 [${toolName}] 输出：${res.originalChars} → ${res.keptChars} 字符`,
+            });
+          }
+        },
+      }),
+    ];
+
+    if (scenario === 'memory_rag') {
+      const hits = await memoryStore.search(prompt, { topK: 2 });
+      yield {
+        type: 'memory_recall',
+        query: prompt,
+        hits: hits.length,
+        topScore: hits[0]?.score ?? 0,
+        summary: hits.map((h) => `${h.record.id}(${h.score.toFixed(2)})`).join(' / '),
+      };
+    }
+
+    let complete;
+    if (useMock) {
+      if (scenario === 'mcp_bridge') {
+        complete = scriptedComplete([
+          {
+            toolCalls: [
+              toolCall('lookup_handbook', 'infra-m1', { topic: 'mcp' }),
+              toolCall('estimate_token_cost', 'infra-m2', {
+                inputTokens: 1200,
+                outputTokens: 400,
+                modelTier: 'fast',
+              }),
+            ],
+            totalTokens: 140,
+          },
+          {
+            content:
+              '已通过真实 MCP Server（InMemoryTransport）调用 lookup_handbook 与 estimate_token_cost：MCP 2026-07-28 主推 Streamable HTTP 与无状态发现，本次 1200/400 token 估算已返回。',
+            totalTokens: 195,
+          },
+        ]).complete;
+      } else if (scenario === 'context_guard') {
+        complete = scriptedComplete([
+          {
+            toolCalls: [toolCall('search_memory', 'infra-c1', { query: '上下文裁剪 原子组', topK: 3 })],
+            totalTokens: 150,
+          },
+          {
+            content:
+              'ContextGuard 插件已在 beforeModel 按 Token 预算安全裁剪旧历史（严格保住 system 与 tool_call 原子组），并在 afterTool 对超长工具返回执行头尾截断。',
+            totalTokens: 210,
+          },
+        ]).complete;
+      } else {
+        complete = scriptedComplete([
+          {
+            toolCalls: [toolCall('search_memory', 'infra-r1', { query: 'MCP Streamable HTTP 上下文裁剪', topK: 2 })],
+            totalTokens: 130,
+          },
+          {
+            content:
+              '混合记忆检索命中 2 条核心记录：1) MCP 2026-07-28 采用 Streamable HTTP 与无状态发现；2) 上下文裁剪必须把 assistant(tool_calls) 与 tool 结果作为原子组保留。',
+            totalTokens: 185,
+          },
+        ]).complete;
+      }
+    }
+
+    const agent = createAgent({
+      name: 'InfraLabAgent',
+      strategy: createReactStrategy(),
+      tools,
+      plugins,
+      ...(complete ? { complete } : {}),
+    });
+
+    if (scenario === 'context_guard') {
+      // 预先注入较早多轮历史以触发真实的 Token 预算裁剪
+      await agent.memory.addMessages([
+        { role: 'user', content: '早期背景：'.repeat(45) + '这是较早一轮的冗余排查日志。' },
+        { role: 'assistant', content: '收到早期背景记录：'.repeat(40) + '已归档第一轮初步排查结论。' },
+      ]);
+    }
+
+    for await (const ev of agent.run(prompt, { signal })) {
+      for (const extra of pendingInfraEvents.splice(0)) yield extra;
+      yield ev;
+    }
+    for (const extra of pendingInfraEvents.splice(0)) yield extra;
+
+    const latest = recorder.getLatest();
+    if (latest) {
+      const expectedTools =
+        scenario === 'mcp_bridge' ? ['lookup_handbook'] : ['search_memory'];
+      const reward = await evaluateRewards(
+        latest,
+        [
+          createAnswerMatchReward(0.4),
+          createToolHitReward(0.3),
+          createEfficiencyReward(0.2),
+          createNoErrorReward(0.1),
+        ],
+        { expectedTools, maxSteps: 6, maxTokens: 800 }
+      );
+      yield {
+        type: 'eval_score',
+        caseId: `infra-lab-${scenario}`,
+        totalScore: reward.totalScore,
+        passed: reward.totalScore >= 0.6,
+        summary: reward.breakdowns.map((b) => `${b.name}=${b.score.toFixed(2)}`).join(' · '),
+      };
+    }
+  } finally {
+    if (mcpAdapter) await mcpAdapter.close();
+  }
+}
+
 export async function handlePlaygroundRun(
   payload: PlaygroundRunRequest,
   res: ServerResponse
@@ -216,10 +510,18 @@ export async function handlePlaygroundRun(
     payload.paradigm === 'react' ||
     payload.paradigm === 'plan' ||
     payload.paradigm === 'reflection' ||
-    payload.paradigm === 'framework'
+    payload.paradigm === 'framework' ||
+    payload.paradigm === 'infra'
       ? payload.paradigm
       : 'first';
   const fwCfg = payload.framework ?? {};
+  const infraCfg = payload.infra ?? {};
+  const infraScenario: InfraScenarioMode =
+    infraCfg.scenario === 'context_guard' ||
+    infraCfg.scenario === 'mcp_bridge' ||
+    infraCfg.scenario === 'a2a_eval'
+      ? infraCfg.scenario
+      : 'memory_rag';
   const fwStrategy: FrameworkStrategyMode =
     fwCfg.strategy === 'simple' || fwCfg.strategy === 'plan' || fwCfg.strategy === 'reflection'
       ? fwCfg.strategy
@@ -229,7 +531,9 @@ export async function handlePlaygroundRun(
       ? DEFAULT_PROMPT
       : paradigm === 'framework'
         ? FRAMEWORK_DEFAULT_PROMPTS[fwStrategy]
-        : PARADIGM_DEFAULT_PROMPTS[paradigm];
+        : paradigm === 'infra'
+          ? INFRA_DEFAULT_PROMPTS[infraScenario]
+          : PARADIGM_DEFAULT_PROMPTS[paradigm];
   const prompt = (payload.prompt || fallbackPrompt).slice(0, 2000);
   const useMock = payload.mock === true || !status.hasApiKey;
 
@@ -263,8 +567,10 @@ export async function handlePlaygroundRun(
   const reasoningOrFallback = process.env.MODEL_REASONING ? resolveModel('reasoning') : resolveModel('fast');
 
   try {
-    let stream: AsyncGenerator<FrameworkEvent | ParadigmEvent>;
-    if (paradigm === 'framework') {
+    let stream: AsyncGenerator<InfraEvent | FrameworkEvent | ParadigmEvent>;
+    if (paradigm === 'infra') {
+      stream = createInfraStream(prompt, useMock, infraCfg, controller.signal);
+    } else if (paradigm === 'framework') {
       stream = createFrameworkStream(prompt, useMock, fwCfg, controller.signal);
     } else if (paradigm === 'first') {
       stream = useMock ? runSimulation(prompt) : runFirstAgent(prompt, { signal: controller.signal });

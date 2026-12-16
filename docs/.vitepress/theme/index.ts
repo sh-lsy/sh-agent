@@ -49,6 +49,13 @@ import StrategySlotArchitecture from './components/StrategySlotArchitecture.vue'
 import FrameworkLab from './components/FrameworkLab.vue';
 import MemoryWindowDiagram from './components/MemoryWindowDiagram.vue';
 import PluginOrderDiagram from './components/PluginOrderDiagram.vue';
+import HybridMemoryDiagram from './components/HybridMemoryDiagram.vue';
+import ContextTrimPipeline from './components/ContextTrimPipeline.vue';
+import ToolTruncationDemo from './components/ToolTruncationDemo.vue';
+import McpArchitectureDiagram from './components/McpArchitectureDiagram.vue';
+import A2ATaskLifecycle from './components/A2ATaskLifecycle.vue';
+import EvalRewardBreakdown from './components/EvalRewardBreakdown.vue';
+import InfraLab from './components/InfraLab.vue';
 
 export default {
   extends: DefaultTheme,
@@ -82,5 +89,12 @@ export default {
     app.component('FrameworkLab', FrameworkLab);
     app.component('MemoryWindowDiagram', MemoryWindowDiagram);
     app.component('PluginOrderDiagram', PluginOrderDiagram);
+    app.component('HybridMemoryDiagram', HybridMemoryDiagram);
+    app.component('ContextTrimPipeline', ContextTrimPipeline);
+    app.component('ToolTruncationDemo', ToolTruncationDemo);
+    app.component('McpArchitectureDiagram', McpArchitectureDiagram);
+    app.component('A2ATaskLifecycle', A2ATaskLifecycle);
+    app.component('EvalRewardBreakdown', EvalRewardBreakdown);
+    app.component('InfraLab', InfraLab);
   },
 };
