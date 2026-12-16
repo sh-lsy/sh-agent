@@ -101,11 +101,12 @@ export const weatherTool = defineTool({
   name: 'get_current_weather',
   description: '查询指定城市的当前天气与温度（教学用模拟数据，非实时）',
   schema: z.object({
-    city: z.string().describe('城市名称，例如 "北京"、"上海" 或 "深圳"'),
+    city: z.string().describe('城市名称，例如 "北京"、"成都"、"上海" 或 "深圳"'),
   }),
   execute: ({ city }) => {
     const mockWeatherMap: Record<string, string> = {
       北京: '晴，气温 18°C，西北风 2 级，空气质量优',
+      成都: '多云，气温 21°C，微风，空气质量良',
       上海: '多云转小雨，气温 21°C，东南风 3 级，空气质量良',
       深圳: '晴朗微热，气温 28°C，南风 1 级，湿度 65%',
       杭州: '阴，气温 19°C，微风，舒适',

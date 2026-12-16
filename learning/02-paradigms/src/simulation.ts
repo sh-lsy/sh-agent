@@ -5,7 +5,7 @@ export type ParadigmMode = 'react' | 'plan' | 'reflection';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const PARADIGM_DEFAULT_PROMPTS: Record<ParadigmMode, string> = {
-  react: '请查询北京和上海当前的天气，然后用计算器算出两座城市的气温差（上海气温减去北京气温）。',
+  react: '请查询北京和成都当前的天气，然后用计算器算出两座城市的气温差（成都气温减去北京气温）。',
   plan: '一个水果店周一卖出了 15 个苹果，周二卖出的苹果数量是周一的两倍，周三比周二少 5 个，三天共卖出多少个苹果？',
   reflection: '编写一个 TypeScript 函数 findPrimes(n: number): number[]，返回 1 到 n 之间（含 n）的所有素数。',
 };
@@ -26,13 +26,13 @@ export async function* runReActSimulation(
   yield {
     type: 'reasoning',
     round: 1,
-    content: '查询北京与上海的天气相互独立，可以在同一轮并行发出两个 tool_call；温差计算依赖天气结果，必须留到第 2 轮。',
+    content: '查询北京与成都的天气相互独立，可以在同一轮并行发出两个 tool_call；温差计算依赖天气结果，必须留到第 2 轮。',
   };
   await tick();
   yield {
     type: 'thought',
     round: 1,
-    content: '我先并行获取北京和上海的当前天气，拿到气温后再用计算器算出温差。',
+    content: '我先并行获取北京和成都的当前天气，拿到气温后再用计算器算出温差。',
   };
   await tick();
   yield {
@@ -67,18 +67,18 @@ export async function* runReActSimulation(
     type: 'tool_call',
     round: 1,
     tool: 'get_current_weather',
-    input: { city: '上海' },
-    callId: 'sim-react-sh',
+    input: { city: '成都' },
+    callId: 'sim-react-cd',
   };
   await tick();
   yield {
     type: 'tool_result',
     round: 1,
     tool: 'get_current_weather',
-    output: '多云转小雨，气温 21°C，东南风 3 级，空气质量良（模拟数据，仅供教学演示）',
+    output: '多云，气温 21°C，微风，空气质量良（模拟数据，仅供教学演示）',
     ok: true,
     durationMs: 2,
-    callId: 'sim-react-sh',
+    callId: 'sim-react-cd',
   };
 
   await tick();
@@ -87,7 +87,7 @@ export async function* runReActSimulation(
   yield {
     type: 'thought',
     round: 2,
-    content: '已拿到两地气温（上海 21°C、北京 18°C），调用 calculator 计算上海减去北京的气温差。',
+    content: '已拿到两地气温（成都 21°C、北京 18°C），调用 calculator 计算成都减去北京的气温差。',
   };
   await tick();
   yield {
@@ -135,7 +135,7 @@ export async function* runReActSimulation(
     type: 'final_answer',
     round: 3,
     content:
-      '根据查询结果：北京当前晴、18°C；上海当前多云转小雨、21°C。两座城市的气温差（上海减北京）为 3°C。（注：天气数据为教学用模拟数据，非实时信息。）',
+      '根据查询结果：北京当前晴、18°C；成都当前多云、21°C。两座城市的气温差（成都减北京）为 3°C。（注：天气数据为教学用模拟数据，非实时信息。）',
   };
 }
 

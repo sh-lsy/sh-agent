@@ -16,7 +16,7 @@ import { resolveModel } from '@fundamentals/llm-client.js';
  */
 
 const DEMO_QUESTION =
-  '请查询北京和上海当前的天气，然后用计算器算出两座城市的气温差（上海气温减去北京气温）。';
+  '请查询北京和成都当前的天气，然后用计算器算出两座城市的气温差（成都气温减去北京气温）。';
 
 const PLAN_DEMO_QUESTION =
   '一个水果店周一卖出了15个苹果。周二卖出的苹果数量是周一的两倍。周三卖出的数量比周二少了5个。请问这三天总共卖出了多少个苹果？';
