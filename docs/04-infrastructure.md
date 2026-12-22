@@ -16,7 +16,7 @@ title: 本章导读与学习地图
 本手册的表述与示例校准于 **2026 年 12 月**。
 
 - 之后若有 SDK API 或协议规范版本变化，**以官方文档为准**；
-- 正文只在引用规范版本（如 `MCP 2026-07-28`、`A2A v1.0`）或架构变更事件时标注时间，不再逐节重复年份；
+- 正文只在引用规范版本（如 `MCP 2025-11-25` / `MCP 2026-07-28`、`A2A v1.0.1`）或架构变更事件时标注时间，不再逐节重复年份；
 - 本章所有核心逻辑均支持零外部数据库、零 API Key 的离线 Vitest 单测复现。
 :::
 
@@ -68,7 +68,7 @@ pnpm run typecheck
 # 2. 运行全部离线单测（含第四章记忆/上下文/MCP/A2A/评估测试）
 pnpm run test
 
-# 3. 运行第四章 CLI 综合演示（默认离线仿真，传 live 参数走真实 API）
+# 3. 运行第四章 CLI 综合演示（纯离线仿真，零网络请求、零 API Key）
 pnpm run dev:04
 ```
 
@@ -78,4 +78,4 @@ pnpm run dev:04
 - [ ] 设计基于 `js-tiktoken` 的 Token 预算裁剪器与超长工具输出截断器，在不破坏工具调用链的前提下控制上下文成本
 - [ ] 基于 `@modelcontextprotocol/sdk` 编写标准 MCP Server / Client，并将 MCP 工具适配进自定义 Agent 微内核
 - [ ] 清晰区分 MCP 与 A2A v1.0 的职责边界，并实现基于 Agent Card 的轻量跨智能体任务路由
-- [ ] 通过 `TrajectoryRecorder` 采集执行轨迹，用可验证奖励函数与 `EvalRunner` 量化对比不同策略或提示词的改动效果
+- [ ] 通过 `TrajectoryRecorder` 采集执行轨迹，用可验证奖励函数与 `runEvalSuite` / `formatEvalReport` 量化对比不同策略或提示词的改动效果
