@@ -17,6 +17,7 @@
     "dev:02": "tsx learning/02-paradigms/src/index.ts",
     "dev:03": "tsx learning/03-framework/src/index.ts",
     "dev:04": "tsx learning/04-infrastructure/src/index.ts",
+    "dev:05": "tsx learning/05-applications/src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

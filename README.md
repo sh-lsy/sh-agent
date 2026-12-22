@@ -171,10 +171,13 @@ Copy-Item .env.example .env # Windows PowerShell
   * [x] 4.5 轨迹、奖励与自动化评估：Agentic-RL 可验证奖励直觉、`TrajectoryRecorder` 插件与离线批量评测报告 ([笔记](docs/04-infrastructure/4.5-trajectory-reward-eval.md))
   * [x] 4.6 小结与 12 道自测 ([笔记](docs/04-infrastructure/4.6-summary.md))
   * [x] 视觉与交互升级：6 个交互式动画图解 + 双模 `InfraLab` 实验台 + 5 张蓝图艺术插图（40 条新增离线单测，全仓 204 条全绿）
-* [ ] **第五部分：综合案例进阶与毕业设计**
-  * [ ] 智能旅行助手实战
-  * [ ] 自动化深度研究智能体 (Deep Research)
-  * [ ] 赛博小镇多智能体社交模拟
+* [x] **第五部分：综合案例进阶与毕业设计**（导读 + 5 子页）
+  * [x] 5.1 智能旅行助手实战：`StateGraph` 四节点闭环 + Open-Meteo 免费实时天气降级 + 四维可验证奖励与超预算自动修订 ([笔记](docs/05-applications/5.1-travel-assistant.md))
+  * [x] 5.2 自动化深度研究智能体 (Deep Research)：Orchestrator-Worker 上下文隔离 + `NoteStore` / `Truncator` / `BudgetTrimmer` + Maker-Checker 独立核查 + Wikipedia 免费 API 降级 ([笔记](docs/05-applications/5.2-deep-research.md))
+  * [x] 5.3 赛博小镇多智能体社交模拟：6 地点 2D 地图 + 4 居民独立 `VectorMemory` 混合检索 + `A2ARouter` 跨智能体对话 + 突发事件注入与周期反思 ([笔记](docs/05-applications/5.3-cyber-town.md))
+  * [x] 5.4 你的第一个实战项目起步包与生产选型：最小可运行 `capstone-starter` 骨架 + 主流 TS 生产框架选型速查表 + 上线 5 步避坑清单 ([笔记](docs/05-applications/5.4-starter-and-ecosystem.md))
+  * [x] 5.5 全书收官总结与 12 道综合自测 ([笔记](docs/05-applications/5.5-summary.md))
+  * [x] 视觉与交互升级：3 个可视体验实验台（`TravelLab` / `ResearchLab` / `CyberTownLab`）+ 4 个架构交互图解 + 5 张蓝图配图（31 条新增离线单测，全仓 235 条全绿）
 
 ---
 

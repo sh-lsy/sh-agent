@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <radialGradient id="bgF" cx="50%" cy="52%" r="72%">
+      <stop offset="0%" stop-color="#102548"/>
+      <stop offset="55%" stop-color="#08142a"/>
+      <stop offset="100%" stop-color="#050b18"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.65"/>
+      <stop offset="55%" stop-color="#fbbf24" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glowF" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="isoGridF" width="80" height="46.188" patternUnits="userSpaceOnUse">
+      <path d="M0 23.094 L40 0 L80 23.094 L40 46.188 Z" fill="none" stroke="#1e3a5f" stroke-width="0.9" stroke-opacity="0.4"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bgF)"/>
+  <rect width="1600" height="900" fill="url(#isoGridF)"/>
+
+  <!-- Upward Launch Beacon -->
+  <polygon points="735,280 865,280 960,20 640,20" fill="url(#beam)" filter="url(#glowF)"/>
+  <line x1="800" y1="680" x2="800" y2="80" stroke="#7dd3fc" stroke-width="2.5" stroke-dasharray="10 8" stroke-opacity="0.65" filter="url(#glowF)"/>
+
+  <!-- Five Ascending Isometric Architectural Layers (Ch01 -> Ch05) -->
+  <!-- Layer 1: Fundamentals -->
+  <g transform="translate(800,665)">
+    <polygon points="0,-105 320,55 0,165 -320,55" fill="#0f294a" fill-opacity="0.72" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.7"/>
+    <polygon points="0,-82 260,48 0,136 -260,48" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="6 6" stroke-opacity="0.45"/>
+  </g>
+
+  <!-- Layer 2: Paradigms -->
+  <g transform="translate(800,560)">
+    <polygon points="0,-90 272,46 0,142 -272,46" fill="#0d333c" fill-opacity="0.7" stroke="#34d399" stroke-width="2" stroke-opacity="0.8"/>
+    <circle cx="-110" cy="24" r="10" fill="#34d399" filter="url(#glowF)"/>
+    <circle cx="0" cy="-16" r="10" fill="#34d399" filter="url(#glowF)"/>
+    <circle cx="110" cy="24" r="10" fill="#34d399" filter="url(#glowF)"/>
+  </g>
+
+  <!-- Layer 3: Microkernel Framework -->
+  <g transform="translate(800,455)">
+    <polygon points="0,-78 228,36 0,120 -228,36" fill="#172554" fill-opacity="0.74" stroke="#60a5fa" stroke-width="2.2" filter="url(#glowF)"/>
+    <polygon points="0,-42 115,15 0,62 -115,15" fill="#38bdf8" fill-opacity="0.18" stroke="#bae6fd" stroke-width="1.5"/>
+  </g>
+
+  <!-- Layer 4: Infrastructure (Memory / Context / MCP / A2A / Eval) -->
+  <g transform="translate(800,355)">
+    <polygon points="0,-66 186,28 0,100 -186,28" fill="#2e1065" fill-opacity="0.7" stroke="#c084fc" stroke-width="2.2" filter="url(#glowF)"/>
+    <circle cx="-85" cy="18" r="8" fill="#f59e0b"/>
+    <circle cx="0" cy="-22" r="8" fill="#38bdf8"/>
+    <circle cx="85" cy="18" r="8" fill="#34d399"/>
+    <circle cx="0" cy="52" r="8" fill="#c084fc"/>
+  </g>
+
+  <!-- Layer 5: Applications & Production Launch Crown -->
+  <g transform="translate(800,260)" filter="url(#glowF)">
+    <polygon points="0,-54 142,18 0,78 -142,18" fill="#f59e0b" fill-opacity="0.28" stroke="#fde047" stroke-width="2.6"/>
+    <polygon points="0,-88 52,-40 0,8 -52,-40" fill="#38bdf8" fill-opacity="0.55" stroke="#e0f2fe" stroke-width="2.2"/>
+    <circle cx="0" cy="-40" r="16" fill="#fef08a"/>
+  </g>
+
+  <!-- Vertical Energy Pillars Connecting Layers -->
+  <g stroke="#38bdf8" stroke-width="1.5" stroke-opacity="0.45">
+    <line x1="658" y1="278" x2="480" y2="720"/>
+    <line x1="942" y1="278" x2="1120" y2="720"/>
+  </g>
+</svg>

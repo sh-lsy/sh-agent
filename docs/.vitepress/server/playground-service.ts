@@ -42,8 +42,26 @@ import {
   evaluateRewards,
 } from '../../../learning/04-infrastructure/src/eval/rewards.js';
 import type { InfraEvent } from '../../../learning/04-infrastructure/src/types.js';
+import { createDefaultComplete } from '../../../learning/02-paradigms/src/complete.js';
+import { streamTravelPlan } from '../../../learning/05-applications/src/travel-assistant/travel-planner.js';
+import { streamDeepResearch } from '../../../learning/05-applications/src/deep-research/research-engine.js';
+import { createCyberTown } from '../../../learning/05-applications/src/cyber-town/town-engine.js';
+import { PRESET_TOWN_EVENTS } from '../../../learning/05-applications/src/cyber-town/world.js';
+import type {
+  AppEvent,
+  TravelPreference,
+  TravelRequest,
+  ResearchRequest,
+} from '../../../learning/05-applications/src/types.js';
 
-export type PlaygroundParadigm = 'first' | ParadigmMode | 'framework' | 'infra';
+export type PlaygroundParadigm =
+  | 'first'
+  | ParadigmMode
+  | 'framework'
+  | 'infra'
+  | 'apps_travel'
+  | 'apps_research'
+  | 'apps_town';
 export type FrameworkStrategyMode = 'simple' | 'react' | 'plan' | 'reflection';
 export type InfraScenarioMode = 'memory_rag' | 'context_guard' | 'mcp_bridge' | 'a2a_eval';
 
@@ -63,6 +81,24 @@ export interface FrameworkLabConfig {
   triggerDangerousTool?: boolean;
 }
 
+export interface AppsTravelLabConfig {
+  city?: string;
+  days?: number;
+  budget?: number;
+  preferences?: TravelPreference[];
+}
+
+export interface AppsResearchLabConfig {
+  topic?: string;
+  depth?: 'quick' | 'standard' | 'deep';
+  tokenBudget?: number;
+}
+
+export interface AppsTownLabConfig {
+  ticks?: number;
+  injectedEventIds?: string[];
+}
+
 export interface PlaygroundRunRequest {
   prompt?: string;
   mock?: boolean;
@@ -70,9 +106,12 @@ export interface PlaygroundRunRequest {
   paradigm?: PlaygroundParadigm;
   framework?: FrameworkLabConfig;
   infra?: InfraLabConfig;
+  appsTravel?: AppsTravelLabConfig;
+  appsResearch?: AppsResearchLabConfig;
+  appsTown?: AppsTownLabConfig;
 }
 
-type StreamEvent = InfraEvent | FrameworkEvent | ParadigmEvent | MetaEvent;
+type StreamEvent = AppEvent | InfraEvent | FrameworkEvent | ParadigmEvent | MetaEvent;
 
 const DEFAULT_PROMPT = '你好，请帮我查询一下今天成都的天气，然后根据天气推荐一个合适的旅游景点。';
 
@@ -501,6 +540,59 @@ async function* createInfraStream(
   }
 }
 
+async function* createAppsTravelStream(
+  cfg: AppsTravelLabConfig,
+  useMock: boolean
+): AsyncGenerator<AppEvent> {
+  const mode = useMock ? 'offline' : 'live';
+  const req: TravelRequest = {
+    city: cfg.city || '成都',
+    days: Math.max(1, Math.min(5, Math.floor(cfg.days ?? 3))),
+    budget: Math.max(300, Math.floor(cfg.budget ?? 1400)),
+    preferences: cfg.preferences?.length ? cfg.preferences : ['food', 'culture', 'relaxation'],
+    mode,
+  };
+  const complete = useMock ? undefined : createDefaultComplete();
+  yield* streamTravelPlan(req, { complete });
+}
+
+async function* createAppsResearchStream(
+  cfg: AppsResearchLabConfig,
+  useMock: boolean
+): AsyncGenerator<AppEvent> {
+  const mode = useMock ? 'offline' : 'live';
+  const req: ResearchRequest = {
+    topic: cfg.topic || 'MCP 与 A2A 协议在多智能体系统中的分工与协同',
+    depth: cfg.depth ?? 'standard',
+    mode,
+  };
+  const complete = useMock ? undefined : createDefaultComplete();
+  yield* streamDeepResearch(req, {
+    complete,
+    tokenBudget: cfg.tokenBudget,
+  });
+}
+
+async function* createAppsTownStream(
+  cfg: AppsTownLabConfig,
+  useMock: boolean
+): AsyncGenerator<AppEvent> {
+  const mode = useMock ? 'offline' : 'live';
+  const complete = useMock ? undefined : createDefaultComplete();
+  const town = createCyberTown({ mode, complete });
+  const ids = new Set(cfg.injectedEventIds ?? []);
+  for (const preset of PRESET_TOWN_EVENTS) {
+    if (ids.has(preset.id)) {
+      const ev = town.injectEvent(preset);
+      yield ev;
+    }
+  }
+  const ticks = Math.max(1, Math.min(4, Math.floor(cfg.ticks ?? 2)));
+  for (let i = 0; i < ticks; i++) {
+    yield* town.stepTick();
+  }
+}
+
 export async function handlePlaygroundRun(
   payload: PlaygroundRunRequest,
   res: ServerResponse
@@ -511,7 +603,10 @@ export async function handlePlaygroundRun(
     payload.paradigm === 'plan' ||
     payload.paradigm === 'reflection' ||
     payload.paradigm === 'framework' ||
-    payload.paradigm === 'infra'
+    payload.paradigm === 'infra' ||
+    payload.paradigm === 'apps_travel' ||
+    payload.paradigm === 'apps_research' ||
+    payload.paradigm === 'apps_town'
       ? payload.paradigm
       : 'first';
   const fwCfg = payload.framework ?? {};
@@ -533,7 +628,9 @@ export async function handlePlaygroundRun(
         ? FRAMEWORK_DEFAULT_PROMPTS[fwStrategy]
         : paradigm === 'infra'
           ? INFRA_DEFAULT_PROMPTS[infraScenario]
-          : PARADIGM_DEFAULT_PROMPTS[paradigm];
+          : paradigm === 'apps_travel' || paradigm === 'apps_research' || paradigm === 'apps_town'
+            ? ''
+            : PARADIGM_DEFAULT_PROMPTS[paradigm];
   const prompt = (payload.prompt || fallbackPrompt).slice(0, 2000);
   const useMock = payload.mock === true || !status.hasApiKey;
 
@@ -567,8 +664,14 @@ export async function handlePlaygroundRun(
   const reasoningOrFallback = process.env.MODEL_REASONING ? resolveModel('reasoning') : resolveModel('fast');
 
   try {
-    let stream: AsyncGenerator<InfraEvent | FrameworkEvent | ParadigmEvent>;
-    if (paradigm === 'infra') {
+    let stream: AsyncGenerator<AppEvent | InfraEvent | FrameworkEvent | ParadigmEvent>;
+    if (paradigm === 'apps_travel') {
+      stream = createAppsTravelStream(payload.appsTravel ?? {}, useMock);
+    } else if (paradigm === 'apps_research') {
+      stream = createAppsResearchStream(payload.appsResearch ?? {}, useMock);
+    } else if (paradigm === 'apps_town') {
+      stream = createAppsTownStream(payload.appsTown ?? {}, useMock);
+    } else if (paradigm === 'infra') {
       stream = createInfraStream(prompt, useMock, infraCfg, controller.signal);
     } else if (paradigm === 'framework') {
       stream = createFrameworkStream(prompt, useMock, fwCfg, controller.signal);

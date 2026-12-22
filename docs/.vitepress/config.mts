@@ -196,8 +196,15 @@ export default defineConfig({
       },
       {
         text: '第五部分：综合实战与应用',
-        collapsed: true,
-        items: [{ text: '05. 旅行助手 / Deep Research', link: '/05-applications' }],
+        collapsed: false,
+        items: [
+          { text: '本章导读与学习地图', link: '/05-applications' },
+          { text: '5.1 智能旅行助手', link: '/05-applications/5.1-travel-assistant' },
+          { text: '5.2 自动化深度研究', link: '/05-applications/5.2-deep-research' },
+          { text: '5.3 赛博小镇多智能体模拟', link: '/05-applications/5.3-cyber-town' },
+          { text: '5.4 实战起步包与生产选型', link: '/05-applications/5.4-starter-and-ecosystem' },
+          { text: '5.5 全书收官与综合自测', link: '/05-applications/5.5-summary' },
+        ],
       },
     ],
     socialLinks: [{ icon: 'github', link: 'https://github.com/sh-lsy/sh-agent' }],

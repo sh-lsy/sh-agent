@@ -56,6 +56,13 @@ import McpArchitectureDiagram from './components/McpArchitectureDiagram.vue';
 import A2ATaskLifecycle from './components/A2ATaskLifecycle.vue';
 import EvalRewardBreakdown from './components/EvalRewardBreakdown.vue';
 import InfraLab from './components/InfraLab.vue';
+import TravelGraphDiagram from './components/TravelGraphDiagram.vue';
+import TravelLab from './components/TravelLab.vue';
+import ResearchIsolationDiagram from './components/ResearchIsolationDiagram.vue';
+import ResearchLab from './components/ResearchLab.vue';
+import TownCognitiveLoopDiagram from './components/TownCognitiveLoopDiagram.vue';
+import CyberTownLab from './components/CyberTownLab.vue';
+import AgentSelectionTree from './components/AgentSelectionTree.vue';
 
 export default {
   extends: DefaultTheme,
@@ -96,5 +103,12 @@ export default {
     app.component('A2ATaskLifecycle', A2ATaskLifecycle);
     app.component('EvalRewardBreakdown', EvalRewardBreakdown);
     app.component('InfraLab', InfraLab);
+    app.component('TravelGraphDiagram', TravelGraphDiagram);
+    app.component('TravelLab', TravelLab);
+    app.component('ResearchIsolationDiagram', ResearchIsolationDiagram);
+    app.component('ResearchLab', ResearchLab);
+    app.component('TownCognitiveLoopDiagram', TownCognitiveLoopDiagram);
+    app.component('CyberTownLab', CyberTownLab);
+    app.component('AgentSelectionTree', AgentSelectionTree);
   },
 };

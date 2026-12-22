@@ -1,34 +1,59 @@
-# 第五部分：综合实战项目与毕业设计 (05-Applications)
+# 第五部分：综合实战进阶与应用 (05-Applications)
 
 > 对应 Hello-Agents 教程：
 > * **第十三章 智能旅行助手** (Travel Assistant)
 > * **第十四章 自动化深度研究智能体** (Automated Deep Research)
 > * **第十五章 构建赛博小镇** (Cyber Town 多智能体社交模拟)
-> * **第十六章 毕业设计与未来展望** (Capstone Project)
-> 
-> 参考 Python 源码目录：[`references/hello-agents/code/chapter13/`](../../references/hello-agents/code/chapter13/) ~ [`chapter16/`](../../references/hello-agents/code/chapter16/)
+> * **第十六章 毕业设计与未来展望** (Starter 模板与生产选型)
+>
+> 配套学习手册：[`docs/05-applications.md`](../../docs/05-applications.md)（导读 + 5.1 ~ 5.5）
 
 ---
 
-## 1. 综合实战案例剖析
-
-1. **案例一：智能旅行助手**
-   * 多工具调用链（航班/高铁查询、酒店预订模拟、天气查询、个性化日程安排）。
-   * 前端展现优势：结合 Vue 3 组件化，将 Agent 的中间思考过程和生成的结构化旅行卡片做富文本交互呈现。
-2. **案例二：自动化深度研究智能体 (Deep Research)**
-   * 模仿 OpenAI Deep Research 范式，支持自主分解研究大纲、网页搜索、深度递归爬取、交叉验证并生成长篇 Markdown 调研报告。
-3. **案例三：构建赛博小镇 (Cyber Town)**
-   * 多 Agent 自主交互与环境模拟，基于 Generative Agents 原理，赋予小镇居民记忆、性格、日常作息与社交对话能力。
-
----
-
-## 2. 规划目录结构
+## 1. 已实现模块结构
 
 ```text
 learning/05-applications/
-├── README.md               # 综合案例技术设计与笔记
+├── README.md
 └── src/
-    ├── travel-assistant/   # 智能旅行助手实践
-    ├── deep-research/      # 自动化深度研究智能体
-    └── cyber-town/         # 赛博小镇多智能体模拟
+    ├── types.ts                              # 纯类型共享契约（零运行时依赖，供 Vue 组件复用）
+    ├── index.ts                              # 统一导出与双模 CLI（pnpm run dev:05 [-- live]）
+    ├── travel-assistant/                     # 5.1 智能旅行助手（StateGraph + Open-Meteo + 4 维奖励）
+    │   ├── data/cities.ts
+    │   ├── weather-adapter.ts
+    │   ├── travel-tools.ts
+    │   ├── travel-eval.ts
+    │   ├── travel-planner.ts
+    │   └── travel-assistant.test.ts          # 13 个离线单测
+    ├── deep-research/                        # 5.2 自动化深度研究（上下文隔离 + Maker-Checker + Wikipedia）
+    │   ├── corpus.ts
+    │   ├── search-adapter.ts
+    │   ├── verifier.ts
+    │   ├── research-engine.ts
+    │   └── deep-research.test.ts             # 9 个离线单测
+    ├── cyber-town/                           # 5.3 赛博小镇（VectorMemory + A2ARouter + 周期反思）
+    │   ├── world.ts
+    │   ├── town-engine.ts
+    │   └── cyber-town.test.ts                # 5 个离线单测
+    └── capstone-starter/                     # 5.4 你的第一个实战项目起步包
+        ├── starter.ts
+        └── starter.test.ts                   # 4 个离线单测
+```
+
+---
+
+## 2. 快速运行与验证
+
+```bash
+# 类型检查
+pnpm run typecheck
+
+# 运行第五章全部 31 条离线单测
+npx vitest run learning/05-applications/src/
+
+# 运行第五章综合 CLI 演示（默认离线零费用）
+pnpm run dev:05
+
+# 使用本地 .env 模型与免费 Open-Meteo / Wikipedia API 运行 Live 模式（带自动降级）
+pnpm run dev:05 -- live
 ```
